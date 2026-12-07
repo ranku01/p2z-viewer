@@ -18,7 +18,7 @@
   --ink:light-dark(#15232b,#e6edf1);--ink2:light-dark(#465862,#adbcc5);--muted:light-dark(#6c7c86,#8798a2);
   --rule:light-dark(rgba(21,35,43,.14),rgba(230,237,241,.14));--seg:light-dark(#ffffff,#18232b);
   --on:light-dark(#15232b,#e6edf1);--onink:light-dark(#ffffff,#0d1318);--accent:light-dark(#1f6fae,#72b6ec);
-  --chosen:#c26a2e;
+  --chosen:#c26a2e;--series:light-dark(#1f6fae,#5aa2dc);--surface:light-dark(#f8fafb,#0d1318);
   --display:"Archivo","Helvetica Neue",Arial,sans-serif;--body:"Source Sans 3","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -54,6 +54,18 @@ body{margin:0;background:#9fb4c2;color:var(--ink);font:15px/1.45 var(--body);ove
 .slider .lbl{grid-column:1}
 .slider output{grid-column:2;grid-row:1;font:500 12.5px var(--mono);color:var(--ink);white-space:nowrap}
 .slider input{grid-column:1/-1;width:100%;accent-color:var(--accent);min-height:28px}
+.modes{display:flex;gap:2px;border-bottom:1px solid var(--rule);margin-top:-4px}
+.modes button{flex:1;font:600 14px var(--body);color:var(--ink2);background:none;border:0;border-bottom:3px solid transparent;min-height:42px;cursor:pointer}
+.modes button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.modes button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.capfig{margin:0}.capfig figcaption{font-size:12.5px;color:var(--ink2);font-weight:600;margin-bottom:2px}
+#cap-chart{position:relative;height:158px;cursor:crosshair}#cap-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#cap-chart text{font:11px var(--mono);fill:var(--muted)}#cap-chart .lab{font:600 11px var(--body);fill:var(--ink2)}
+.cap-tip{position:absolute;pointer-events:none;background:var(--seg);border:1px solid var(--rule);border-radius:6px;padding:3px 7px;font:12px var(--mono);color:var(--ink);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);transform:translate(-50%,calc(-100% - 10px))}
+.ukc-row{font-size:12.5px;color:var(--ink2);margin:-4px 0 0}
+.panel,.plate{z-index:3}
+.ukc-label{position:fixed;z-index:2;pointer-events:none;font:600 12.5px var(--mono);color:#15232b;background:#ffd84d;border-radius:4px;padding:1px 6px;transform:translate(10px,-50%);white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.ukc-label.bad{background:#f0956d}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tile{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;background:color-mix(in srgb,var(--seg) 70%,transparent)}
 .tile .k{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
@@ -109,6 +121,10 @@ body{margin:0;background:#9fb4c2;color:var(--ink);font:15px/1.45 var(--body);ove
 <aside class="panel" id="panel" aria-label="Model controls">
   <div class="panel-head"><span>Controls</span><button type="button" id="sheet" aria-expanded="true" aria-controls="panel-body">Hide</button></div>
   <div class="panel-body" id="panel-body">
+    <div class="modes" role="tablist" aria-label="Water depth">
+      <button type="button" role="tab" id="m-deep" aria-selected="true" aria-controls="sec-load">Deep water</button>
+      <button type="button" role="tab" id="m-shallow" aria-selected="false" aria-controls="sec-load" tabindex="-1">Shallow water</button>
+    </div>
     <section class="sec" aria-labelledby="h-layout">
       <h2 id="h-layout">Layout</h2>
       <div class="row"><span class="lbl" id="l-config">Configuration</span><div class="seg" id="p-config" role="group" aria-labelledby="l-config"></div></div>
@@ -117,10 +133,13 @@ body{margin:0;background:#9fb4c2;color:var(--ink);font:15px/1.45 var(--body);ove
       <div class="row"><span class="lbl" id="l-room">Tank room</span><div class="seg" id="p-room" role="group" aria-labelledby="l-room"></div></div>
     </section>
 
-    <section class="sec" aria-labelledby="h-load">
+    <section class="sec" aria-labelledby="h-load" id="sec-load">
       <h2 id="h-load">Loading condition</h2>
-      <div class="slider"><label class="lbl" for="load">Cargo loaded</label><output id="load-out" for="load"></output><input id="load" type="range" min="0" max="5" step="1" value="5"></div>
+      <div class="slider" id="shallow-ctl" hidden><label class="lbl" for="depth">Water depth</label><output id="depth-out" for="depth"></output><input id="depth" type="range" min="1.5" max="10.5" step="0.05" value="3.5" aria-describedby="ukc-row"></div>
+      <p class="ukc-row" id="ukc-row" hidden></p>
+      <div class="slider" id="deep-ctl"><label class="lbl" for="load">Cargo loaded</label><output id="load-out" for="load"></output><input id="load" type="range" min="0" max="5" step="1" value="5"></div>
       <div class="tiles" id="tiles"></div>
+      <figure class="capfig" id="capfig" hidden><figcaption id="cap-title">Cargo capacity by water depth</figcaption><div id="cap-chart" role="img"></div></figure>
       <p class="note" id="limit"></p>
     </section>
 
@@ -342,11 +361,11 @@ const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: fal
   stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp });
 const mask = new THREE.Mesh(new THREE.BufferGeometry(), maskMat); mask.renderOrder = -10; scene.add(mask); // waterplane area: no water surface inside the hull
 
-const scenery = new THREE.Group(); scene.add(scenery);
+const scenery = new THREE.Group(); scene.add(scenery); let riverbed = null;
 function buildScenery() {
   const R = 165, LB = 9000, W = 1600;
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(LB, 2 * R + 80), new THREE.MeshStandardMaterial({ color: 0x4b4636, roughness: 1 }));
-  bed.rotation.x = -Math.PI / 2; bed.position.y = -6; bed.receiveShadow = true; scenery.add(bed);
+  bed.rotation.x = -Math.PI / 2; bed.position.y = -6; bed.receiveShadow = true; scenery.add(bed); riverbed = bed;
   const grassA = new THREE.Color(0x4d6a2c), grassB = new THREE.Color(0x7d8b3e), stone = new THREE.Color(0x777168), path = new THREE.Color(0xa59a80), tmp = new THREE.Color();
   const ground = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, metalness: 0 });
   for (const side of [-1, 1]) {
@@ -402,6 +421,19 @@ const floor = new THREE.Group(); floor.visible = false; scene.add(floor);
 { const sc = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShadowMaterial({ opacity: 0.3 })); sc.rotation.x = -Math.PI / 2; sc.receiveShadow = true; floor.add(sc);
   const grid = new THREE.GridHelper(400, 40, 0x5d6b74, 0x8a979f); grid.material.transparent = true; grid.material.opacity = 0.45; grid.position.y = 0.005; floor.add(grid); }
 let lastDay = 1;
+// shallow-water bed and the under-keel clearance marker
+const bedTex = texSand.clone(); bedTex.repeat.set(1000, 1000); bedTex.needsUpdate = true;
+const shallowBed = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: 0x8c7f66, map: bedTex, roughness: 1 }));
+shallowBed.rotation.x = -Math.PI / 2; shallowBed.receiveShadow = true; shallowBed.visible = false; scene.add(shallowBed);
+const ukcMat = new THREE.MeshBasicMaterial({ color: 0xffd84d, depthTest: false, transparent: true, toneMapped: false });
+const ukcGroup = new THREE.Group(); ukcGroup.visible = false; scene.add(ukcGroup);
+const ukcLine = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 8), ukcMat), ukcTop = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.03, 24), ukcMat), ukcBot = ukcTop.clone();
+[ukcLine, ukcTop, ukcBot].forEach(m => { m.renderOrder = 30; ukcGroup.add(m); });
+const ukcLabel = document.createElement('div'); ukcLabel.className = 'ukc-label'; ukcLabel.hidden = true; document.body.appendChild(ukcLabel);
+const ukcMid = new THREE.Vector3(); let wasUnder = false, fogSave = null;
+// the water surface seen from below, for the under-keel camera
+const underSurf = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshBasicMaterial({ color: 0x5f8a8c, side: THREE.BackSide, transparent: true, opacity: 0.9, fog: true }));
+underSurf.rotation.x = -Math.PI / 2; underSurf.position.y = -0.01; underSurf.visible = false; scene.add(underSurf);
 
 const fogDay = new THREE.Color(0xb9c7d1), fogDusk = new THREE.Color(0xd5a47e), fogNight = new THREE.Color(0x1a222c);
 function applyTime(t) {
@@ -417,6 +449,7 @@ function applyTime(t) {
   hemi.intensity = 0.12 + 0.35 * (1 - day);
   hemi.color.setHex(day > 0.5 ? 0xbfd4ff : 0x6d84b8);
   scene.fog.color.copy(fogNight).lerp(fogDusk, smooth(-6, 2, elev)).lerp(fogDay, smooth(6, 25, elev));
+  if (wasUnder && fogSave) fogSave[0].copy(scene.fog.color);
   renderer.toneMappingExposure = 0.5 + 0.5 * (1 - day);
   const night = 1 - smooth(-3, 6, elev);
   glass.emissiveIntensity = 1.6 * night; wheelGlass.emissiveIntensity = 0.5 * night;
@@ -827,12 +860,59 @@ function buildHeaps(frac) {
   }
 }
 let pose = { y: 0, rx: 0, rz: 0 };
+/* shallow water: deepest loading that keeps the minimum under-keel clearance */
+const UKC_MIN = 0.30;
+const KEEL_X = (() => { const xs = XS.filter((x, i) => { const j = HB[i].findIndex(v => v != null); return j >= 0 && ZS[j] < 0.13; }); return [Math.min(...xs), Math.max(...xs)]; })(); // flat bottom, x from aft
+const HALF_B = Math.max(...HB[XS.findIndex(x => x >= 50)].filter(v => v != null));
+let mode = 'deep';
+const KEEL_S = []; for (let x = KEEL_X[0]; x <= KEEL_X[1] + 1e-6; x += 0.5) KEEL_S.push([x, Math.max(0, bAtZ(rowAt(x), 0) ?? 0)]);
+function keelInfo(w) { // deepest point of the flat bottom edge, trim and list included
+  const da = w.draft_aft_m, df = w.draft_fwd_m, sl = Math.sin(Math.abs(THREE.MathUtils.degToRad(w.list_deg || 0)));
+  let best = null;
+  for (const [x, b] of KEEL_S) { const d = da + (df - da) * x / L + b * sl; if (!best || d > best.depth) best = { x, b, depth: d }; }
+  best.side = (w.list_deg || 0) >= 0 ? 1 : -1; return best;
+}
+function lerpCond(a, b, t) { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' && typeof b[k] === 'number' ? a[k] + (b[k] - a[k]) * t : b[k]; return o; }
+function shallowCond(v, h) { // largest cargo fraction whose deepest keel point keeps UKC_MIN; loading need not pass through every lighter state
+  const sw = v.sweep, n = sw.length, lim = h - UKC_MIN, k = sw.map(w => keelInfo(w).depth);
+  const ne = Math.min(...k) + UKC_MIN, nf_ = k[n - 1] + UKC_MIN, out = (w, limit) => ({ ...w, limit, need: nf_, need_empty: ne });
+  if (k[n - 1] <= lim) return out(sw[n - 1], 'none');
+  const kd = (i, t) => keelInfo(lerpCond(sw[i], sw[i + 1], t)).depth;
+  for (let i = n - 2; i >= 0; i--) {
+    if (i < n - 2 && k[i + 1] <= lim) return out(sw[i + 1], 'depth');
+    let lo = -1; for (let j = 19; j >= 0; j--) if (kd(i, j / 20) <= lim) { lo = j / 20; break; }
+    if (lo < 0) continue;
+    let a = lo, b = Math.min(1, lo + 0.05); for (let m = 0; m < 30; m++) { const t = (a + b) / 2; if (kd(i, t) > lim) b = t; else a = t; }
+    return out(lerpCond(sw[i], sw[i + 1], a), 'depth');
+  }
+  return out(sw[k.indexOf(Math.min(...k))], 'aground');
+}
+const DEEP_H = 10, depthEff = () => state.depth > DEEP_H ? Infinity : state.depth, bedDepth = () => state.depth > DEEP_H ? 12 : state.depth;
+const currentCond = () => mode === 'shallow' ? shallowCond(current.v, depthEff()) : current.v.sweep[state.load];
+function placeUkc(w) {
+  if (mode !== 'shallow') { ukcGroup.visible = false; ukcLabel.hidden = true; return; }
+  const ki = keelInfo(w), bedY = -bedDepth();
+  ship.position.y = pose.y; ship.rotation.set(pose.rx, 0, pose.rz); ship.updateMatrixWorld(true);
+  const p = V(ki.x, YC + ki.side * Math.max(0, ki.b - 0.05), 0).applyMatrix4(ship.matrixWorld), gap = Math.max(0.02, p.y - bedY);
+  ukcLine.position.set(p.x, bedY + gap / 2, p.z); ukcLine.scale.set(1, gap, 1); ukcTop.position.set(p.x, p.y, p.z); ukcBot.position.set(p.x, bedY, p.z);
+  ukcMid.set(p.x, bedY + gap / 2, p.z); ukcGroup.visible = true;
+  const ukc = bedDepth() - ki.depth; ukcLabel.textContent = state.depth > DEEP_H ? `UKC > ${nf(DEEP_H - ki.depth, 1)} m` : ukc >= 0 ? `UKC ${nf(ukc, 2)} m` : `no clearance −${nf(-ukc, 2)} m`;
+  ukcLabel.classList.toggle('bad', ukc < UKC_MIN - 1e-6); ukcLabel.hidden = false;
+}
+function updateBeds() {
+  const sh = mode === 'shallow';
+  if (riverbed) riverbed.visible = !sh;
+  shallowBed.visible = sh; shallowBed.position.y = -bedDepth();
+  floor.visible = !sh && !state.water && !state.env;
+  underSurf.visible = sh && state.water;
+}
 function applyLoad() {
-  const { c, v } = current, w = v.sweep[state.load], f = w.load_fraction;
+  const { c, v } = current, w = currentCond(), f = w.load_fraction;
   const da = w.draft_aft_m, df = w.draft_fwd_m, list = w.list_deg || 0;
   pose = { y: -(da + df) / 2, rx: THREE.MathUtils.degToRad(list), rz: Math.atan2(da - df, L) };
   ship.position.y = pose.y; ship.rotation.set(pose.rx, 0, pose.rz);
   floor.position.y = -Math.max(da, df) - 0.05;
+  updateBeds(); placeUkc(w);
   buildHeaps(f);
   // containers: fill bottom tier first
   const shown = Math.round(f * containers.length);
@@ -854,7 +934,7 @@ function updateContainers(shown) {
 }
 
 /* ---------- UI ---------- */
-const state = { config: null, vessel: null, aft: null, room: null, load: 5, cut: 0, covers: false, clear: false, motion: !reduced, time: 17.5, water: true, env: true };
+const state = { depth: 3.5, config: null, vessel: null, aft: null, room: null, load: 5, cut: 0, covers: false, clear: false, motion: !reduced, time: 17.5, water: true, env: true };
 const cases = DATA.cases;
 const configs = [...new Set(cases.map(c => c.config))];
 const caseFor = () => cases.find(c => c.config === state.config && c.vessel_type === state.vessel && c.aft === state.aft);
@@ -882,7 +962,27 @@ function pickCase(keepRoom) {
   applyLoad(); applyCut();
 }
 function tile(k, v, u) { return `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${v}${u ? ` <small>${esc(u)}</small>` : ''}</div></div>`; }
+const teuOf = n => containers.slice(0, n).reduce((a, k) => a + (k.size === 40 ? 2 : 1), 0);
+function cargoText(c, s, f) { return c.vessel_type === 'bulk' ? `${nf(f * (s.cargo_mass_t || 0))} t` : `${nf(teuOf(Math.round(f * containers.length)))} TEU (${nf(f * (s.cargo_mass_t || 0))} t)`; }
+function readoutsShallow(w, shown) {
+  const { c, v } = current, s = v.summary, f = w.load_fraction, deep = state.depth > DEEP_H, ki = keelInfo(w), ukc = bedDepth() - ki.depth, pct = Math.round(f * 100);
+  const cargo = c.vessel_type === 'bulk' ? tile('Cargo', nf(f * (s.cargo_mass_t || 0)), 't') : tile('Cargo', nf(teuOf(shown)), 'TEU');
+  document.getElementById('tiles').innerHTML = [
+    tile('Draught aft', nf(w.draft_aft_m, 2), 'm'), tile('Draught fwd', nf(w.draft_fwd_m, 2), 'm'),
+    tile('Under keel', deep ? `> ${nf(DEEP_H - ki.depth, 1)}` : (ukc < 0 ? '−' : '') + nf(Math.abs(ukc), 2), 'm'),
+    tile('Displacement', nf(w.total_mass_t), 't'), cargo, tile('Of full load', String(pct), '%')].join('');
+  document.getElementById('ukc-row').textContent = deep ? 'Deep water: no draught limit from the bed. Minimum under-keel clearance 0.30 m.' : `Minimum under-keel clearance 0.30 m, so the allowed draught is ${nf(state.depth - UKC_MIN, 2)} m including trim and list.`;
+  document.getElementById('depth-out').textContent = deep ? '> 10 m · deep' : `${nf(state.depth, 2)} m`;
+  const full = cargoText(c, s, 1), keel = `deepest keel point ${nf(ki.depth, 2)} m below the waterline (trim and list included)`;
+  document.getElementById('limit').textContent = w.limit === 'aground'
+    ? `Too shallow for any loading condition: the vessel needs at least ${nf(w.need_empty, 2)} m of water. Unladen it is ballasted to the ${nf(s.unladen_draft_m || 1.5, 2)} m minimum draught; shown here is its shallowest condition, ${keel}.`
+    : w.limit === 'depth'
+      ? `Depth-limited to ${pct} % of full cargo: ${cargoText(c, s, f)}. The ${keel} keeps the 0.30 m minimum clearance. Full load of ${full} needs ${nf(w.need, 2)} m. Between the 20 % steps of the stability sweep the condition is interpolated.`
+      : `Full load fits: ${full}${deep ? '' : `, clearance ${nf(ukc, 2)} m`}. Full load needs at least ${nf(w.need, 2)} m of water; below ${nf(w.need_empty, 2)} m no loading condition keeps the minimum clearance.`;
+  drawCap();
+}
 function readouts(w, shown) {
+  if (mode === 'shallow') return readoutsShallow(w, shown);
   const { c, v } = current, s = v.summary, f = w.load_fraction;
   let cargo;
   if (c.vessel_type === 'bulk') cargo = tile('Cargo', nf(f * (s.cargo_mass_t || 0)), 't');
@@ -896,6 +996,70 @@ function readouts(w, shown) {
     ? `Full load ${nf(s.cargo_mass_t || 0)} t of bulk${lim ? ', ' + lim : ''}. Ballast in this condition ${nf(w.ballast_total_t, 1)} t. Trim + is by the stern.`
     : `Full load ${nf(s.teu || 0)} TEU (${nf(s.cargo_mass_t || 0)} t)${lim ? ', ' + lim : ''}. Ballast in this condition ${nf(w.ballast_total_t, 1)} t. Trim + is by the stern.`;
 }
+/* capacity-by-depth chart */
+let capC = null, capHover = null;
+function capData() {
+  const { c, v } = current, s = v.summary, key = `${c.id}|${state.room}|${containers.length}`;
+  if (capC && capC.key === key) return capC;
+  const val = f => c.vessel_type === 'bulk' ? f * (s.cargo_mass_t || 0) : teuOf(Math.round(f * containers.length));
+  const full = shallowCond(v, Infinity), x0 = 1.5, x1 = Math.max(5, Math.ceil((full.need + 0.9) * 2) / 2), pts = [];
+  for (let h = x0; h <= x1 + 1e-9; h += 0.02) { const w = shallowCond(v, h); pts.push([h, w.limit === 'aground' ? null : val(w.load_fraction), w.load_fraction]); }
+  return capC = { key, pts, x0, x1, ymax: val(1), unit: c.vessel_type === 'bulk' ? 't' : 'TEU', needFull: full.need, needEmpty: full.need_empty };
+}
+function drawCap() {
+  const el = document.getElementById('cap-chart'), d = capData(), W = el.clientWidth || 320, H = el.clientHeight || 158;
+  const m = { l: 44, r: 10, t: 14, b: 24 }, X = h => m.l + (h - d.x0) / (d.x1 - d.x0) * (W - m.l - m.r), Y = y => H - m.b - y / (d.ymax || 1) * (H - m.t - m.b);
+  const ticks = []; for (let h = Math.ceil(d.x0); h <= d.x1 + 1e-9; h += 1) ticks.push(h);
+  const segs = []; let cur = [];
+  for (const p of d.pts) { if (p[1] == null) { if (cur.length) segs.push(cur), cur = []; } else cur.push(p); } if (cur.length) segs.push(cur);
+  const path = segs.map(sg => 'M' + sg.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('L')).join('');
+  const hNow = Math.min(state.depth > DEEP_H ? d.x1 : state.depth, d.x1), wNow = d.pts.reduce((a, p) => Math.abs(p[0] - hNow) < Math.abs(a[0] - hNow) ? p : a);
+  const yfmt = y => d.unit === 't' ? (y >= 1000 ? nf(y / 1000, 1) + 'k' : nf(y)) : nf(y);
+  const shallowW = X(Math.min(d.needEmpty, d.x1)) - m.l;
+  el.querySelector('svg')?.remove();
+  el.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    ${shallowW > 2 ? `<rect x="${m.l}" y="${m.t}" width="${shallowW.toFixed(1)}" height="${H - m.t - m.b}" fill="var(--rule)"/>${shallowW > 46 ? `<text x="${(m.l + shallowW / 2).toFixed(1)}" y="${(m.t + 12)}" text-anchor="middle">too shallow</text>` : ''}` : ''}
+    ${[0, 0.5, 1].map(f => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(f * d.ymax).toFixed(1)}" y2="${Y(f * d.ymax).toFixed(1)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${(Y(f * d.ymax) + 4).toFixed(1)}" text-anchor="end">${yfmt(f * d.ymax)}</text>`).join('')}
+    ${ticks.map(h => `<text x="${X(h).toFixed(1)}" y="${H - 6}" text-anchor="middle">${h} m</text>`).join('')}
+    <path d="${path}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round"/>
+    <text class="lab" x="${Math.min(X(d.needFull) + 4, W - m.r).toFixed(1)}" y="${(Y(d.ymax) - 4).toFixed(1)}" text-anchor="${X(d.needFull) > W - 90 ? 'end' : 'start'}">full load from ${nf(d.needFull, 2)} m</text>
+    <line x1="${X(hNow).toFixed(1)}" x2="${X(hNow).toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink2)" stroke-dasharray="3 3"/>
+    ${wNow[1] != null ? `<circle cx="${X(hNow).toFixed(1)}" cy="${Y(wNow[1]).toFixed(1)}" r="5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>` : ''}
+    <g id="cap-hover" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)"/><circle r="4" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/></g>
+  </svg>`);
+  document.getElementById('cap-title').textContent = `Most cargo at each water depth (${d.unit})`;
+  el.setAttribute('aria-label', `Cargo capacity against water depth: none below ${nf(d.needEmpty, 2)} m, rising to full load of ${nf(d.ymax)} ${d.unit} at ${nf(d.needFull, 2)} m, with the 0.30 m minimum under-keel clearance.`);
+  capHover = { X, Y, m, W, H, d };
+}
+(() => {
+  const el = document.getElementById('cap-chart'), tipEl = document.createElement('div'); tipEl.className = 'cap-tip'; tipEl.hidden = true; el.appendChild(tipEl);
+  const at = e => { if (!capHover) return null; const { m, W, d } = capHover, r = el.getBoundingClientRect(), x = e.clientX - r.left;
+    const h = clamp(d.x0 + (x - m.l) / (W - m.l - m.r) * (d.x1 - d.x0), d.x0, d.x1); return d.pts.reduce((a, p) => Math.abs(p[0] - h) < Math.abs(a[0] - h) ? p : a); };
+  el.addEventListener('pointermove', e => { const p = at(e); if (!p) return; const { X, Y, d } = capHover, g = el.querySelector('#cap-hover'); if (!g) return;
+    g.setAttribute('visibility', 'visible'); g.querySelector('line').setAttribute('x1', X(p[0])); g.querySelector('line').setAttribute('x2', X(p[0]));
+    const c = g.querySelector('circle'); c.setAttribute('cx', X(p[0])); c.setAttribute('cy', Y(p[1] ?? 0)); c.style.display = p[1] == null ? 'none' : '';
+    tipEl.hidden = false; tipEl.style.left = clamp(X(p[0]), 70, capHover.W - 70) + 'px'; tipEl.style.top = Y(p[1] ?? 0) + 'px';
+    tipEl.textContent = p[1] == null ? `${nf(p[0], 2)} m · too shallow` : `${nf(p[0], 2)} m · ${nf(p[1])} ${d.unit} · ${Math.round(p[2] * 100)} %`; });
+  el.addEventListener('pointerleave', () => { tipEl.hidden = true; el.querySelector('#cap-hover')?.setAttribute('visibility', 'hidden'); });
+  el.addEventListener('click', e => { const p = at(e); if (!p) return; state.depth = Math.round(p[0] * 20) / 20; document.getElementById('depth').value = state.depth; applyLoad(); });
+})();
+document.getElementById('depth').addEventListener('input', e => { state.depth = +e.target.value; applyLoad(); });
+let autoClear = false;
+function setMode(m, focus) {
+  if (mode === m) return; mode = m; const sh = m === 'shallow';
+  [['m-deep', 'deep'], ['m-shallow', 'shallow']].forEach(([id, k]) => { const b = document.getElementById(id); b.setAttribute('aria-selected', String(k === m)); b.tabIndex = k === m ? 0 : -1; if (focus && k === m) b.focus(); });
+  document.getElementById('deep-ctl').hidden = sh; document.getElementById('shallow-ctl').hidden = !sh; document.getElementById('ukc-row').hidden = !sh; document.getElementById('capfig').hidden = !sh;
+  document.getElementById('h-load').textContent = sh ? 'Shallow-water loading' : 'Loading condition';
+  const ub = document.querySelector('#cams button[data-k="Under keel"]'); if (ub) ub.hidden = !sh;
+  if (sh && !autoClear) { autoClear = true; if (state.water && !state.clear) document.getElementById('t-clear').click(); }
+  document.getElementById('depth').value = state.depth;
+  applyScene(); applyLoad();
+  if (sh) goCam('Under keel'); else if (camera.position.y < 0.5) goCam('Bow ¾');
+}
+document.getElementById('m-deep').addEventListener('click', () => setMode('deep'));
+document.getElementById('m-shallow').addEventListener('click', () => setMode('shallow'));
+document.querySelector('.modes').addEventListener('keydown', e => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return; e.preventDefault();
+  setMode(e.key === 'Home' ? 'deep' : e.key === 'End' ? 'shallow' : mode === 'deep' ? 'shallow' : 'deep', true); });
 function applyCut() {
   const on = state.cut > 0.001;
   clipPlane.constant = on ? -(state.cut - 5.725) : 1e4;
@@ -919,7 +1083,8 @@ function applyScene() {
   scene.fog.near = state.env ? 420 : 1e5; scene.fog.far = state.env ? 5200 : 2e5;
   floor.visible = !state.water && !state.env;
   document.getElementById('t-clear').disabled = !state.water;
-  controls.maxPolarAngle = state.water ? Math.PI * 0.497 : state.env ? Math.PI * 0.72 : Math.PI - 0.02;
+  controls.maxPolarAngle = mode === 'shallow' ? Math.PI - 0.02 : state.water ? Math.PI * 0.497 : state.env ? Math.PI * 0.72 : Math.PI - 0.02;
+  updateBeds();
 }
 toggle('t-water', 'water', applyScene);
 toggle('t-env', 'env', applyScene);
@@ -935,11 +1100,15 @@ const CAMS = {
   'Bridge': () => { const wh = current.v.comps.find(r => r[0] === 'Wheelhouse'); const x = wh ? wh[1] + wh[4] / 2 - 1.2 : 17, eye = (wh ? wh[3] - wh[6] / 2 : 5.85) + 1.75;
     return [[x - L / 2, eye + pose.y, -0.62], [x - L / 2 + 45, eye - 5.5 + pose.y, -0.62]]; },
   'Waterline': () => [[58, 1.4, -38], [10, 1.8, 0]],
+  'Under keel': () => { const w = currentCond(), ki = keelInfo(w), hb = bedDepth(), s = ki.x < L / 2 ? 1 : -1, x = ki.x - L / 2;
+    const gap = Math.max(0, hb - ki.depth), y = gap < 1.4 ? -hb + Math.max(0.1, gap * 0.5) : -hb + 0.7; // eye level inside the clearance, close to the bilge
+    const zs = ki.side * (ki.b > 0.3 ? 1 : -1) || 1; // stand on the side of the marker
+    return [[x + s * 10, y, zs * (HALF_B + 7)], [x - s * 1, Math.max(y + 0.2, -ki.depth + 0.5), zs * (ki.b - 1.5)]]; },
 };
 let tween = null;
 function goCam(k) { const [p, t] = CAMS[k](); tween = { t0: performance.now(), d: reduced ? 1 : 1100, p0: camera.position.clone(), q0: controls.target.clone(), p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...t) };
   [...document.querySelectorAll('#cams button')].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }
-document.getElementById('cams').innerHTML = Object.keys(CAMS).map(k => `<button type="button" class="btn" data-k="${esc(k)}" aria-pressed="${k === 'Bow ¾'}">${esc(k)}</button>`).join('');
+document.getElementById('cams').innerHTML = Object.keys(CAMS).map(k => `<button type="button" class="btn" data-k="${esc(k)}" aria-pressed="${k === 'Bow ¾'}"${k === 'Under keel' ? ' hidden' : ''}>${esc(k)}</button>`).join('');
 document.getElementById('cams').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goCam(b.dataset.k); });
 controls.addEventListener('start', () => { tween = null; [...document.querySelectorAll('#cams button')].forEach(b => b.setAttribute('aria-pressed', 'false')); });
 
@@ -1050,19 +1219,26 @@ function collectExport() {
         const name = o.geometry.type.startsWith('Icosahedron') ? 'Tree crowns' : o.geometry.type.startsWith('Cylinder') && o.count > 200 ? 'Tree trunks' : 'Groynes';
         items.push({ layer: `Environment::${name}`, name, color: rgb(o.material.color), ...joinData(parts) }); continue; }
       const ca = o.geometry.attributes.color;
-      if (!ca) { const bed = new THREE.PlaneGeometry(1000, 410); bed.rotateX(-Math.PI / 2); bed.translate(0, -6, 0);
+      if (!ca) { if (mode === 'shallow') continue; const bed = new THREE.PlaneGeometry(1000, 410); bed.rotateX(-Math.PI / 2); bed.translate(0, -6, 0);
         items.push({ layer: 'Environment::Riverbed', name: 'Riverbed', color: rgb(o.material.color), ...meshData(bed, toBody) }); bed.dispose(); continue; }
       const d = meshData(o.geometry, new THREE.Matrix4().multiplyMatrices(toBody, o.matrixWorld));
       d.vc = []; for (let j = 0; j < ca.count; j++) { col.setRGB(ca.getX(j), ca.getY(j), ca.getZ(j)); const k = rgb(col); d.vc.push(k.r, k.g, k.b); }
       items.push({ layer: 'Environment::River banks', name: 'River bank', color: rgb(0x5d7a34), ...cropData(d, X0, X1, YM) }); }
   }
+  if (mode === 'shallow') { const bed = new THREE.PlaneGeometry(state.env ? 1000 : 300, state.env ? 410 : 120); bed.rotateX(-Math.PI / 2); bed.translate(0, -bedDepth(), 0);
+    items.push({ layer: 'Shallow water::Riverbed', name: `Riverbed, water depth ${state.depth > DEEP_H ? 'over 10' : nf(bedDepth(), 2)} m`, color: rgb(0x8c7f66), ...meshData(bed, toBody) }); bed.dispose(); }
   // curves: station sections from the offsets table, and the waterline of this loading condition
   const curves = [];
   XS.forEach((x, i) => { const pts = []; ZS.forEach((z, j) => { if (HB[i][j] != null) pts.push([z, HB[i][j]]); }); if (pts.length < 2) return;
     curves.push({ layer: 'Lines plan::Stations (offsets table)', name: `Station x = ${x} m`, pts: [...pts.slice().reverse().map(([z, b]) => [x, b, z]), ...pts.map(([z, b]) => [x, -b, z])] }); });
-  const w = v.sweep[state.load], da = w.draft_aft_m, df = w.draft_fwd_m, wl = [];
+  const w = currentCond(), da = w.draft_aft_m, df = w.draft_fwd_m, wl = [];
   for (const x of XS) { const zw = da + (df - da) * x / L, b = bAtZ(rowAt(x), zw); if (b != null && b > 0.05) wl.push([x, b, zw]); }
   if (wl.length > 2) curves.push({ layer: 'Waterline', name: `Waterline T aft ${nf(da, 3)} m, T fwd ${nf(df, 3)} m`, pts: [...wl, ...wl.slice().reverse().map(([x, b, z]) => [x, -b, z]), wl[0]] });
+  if (mode === 'shallow') { // clearance at the deepest keel point, from the keel down to the bed
+    const hb = bedDepth(), ki = keelInfo(w), toB = new THREE.Matrix4().multiplyMatrices(BODY, new THREE.Matrix4().copy(ship.matrixWorld).invert());
+    const k = V(ki.x, YC + ki.side * ki.b, 0).applyMatrix4(ship.matrixWorld), a = k.clone().applyMatrix4(toB), bb = new THREE.Vector3(k.x, -hb, k.z).applyMatrix4(toB);
+    curves.push({ layer: 'Shallow water::Under-keel clearance', name: `UKC ${nf(hb - ki.depth, 2)} m (minimum ${nf(UKC_MIN, 2)} m)`, pts: [[a.x, a.y, a.z], [bb.x, bb.y, bb.z]] });
+  }
   const boxes = v.comps.filter(r => !/^Wing Tank|^Double Bottom/.test(r[0])).map(r => ({ layer: 'Packer boxes::Compartments', name: r[0], box: r.slice(1) }));
   for (const it of items) if (it.box) boxes.push({ layer: `Packer boxes::Equipment`, name: it.name, box: it.box, user: it.user });
   return { items, curves, boxes, w };
@@ -1126,7 +1302,7 @@ async function makeZip(files) {
 }
 async function buildExport() {
   const ex = collectExport(), { c } = current, w = ex.w, pct = Math.round(w.load_fraction * 100);
-  const base = `P2Z_${c.config}_${c.vessel_type}_${c.aft}_tankroom-${state.room}_load${pct}`.replace(/[^A-Za-z0-9_.-]+/g, '-');
+  const base = `P2Z_${c.config}_${c.vessel_type}_${c.aft}_tankroom-${state.room}_load${pct}${mode === 'shallow' ? `_depth${state.depth > DEEP_H ? '10plus' : nf(state.depth, 2)}m` : ''}`.replace(/[^A-Za-z0-9_.-]+/g, '-');
   const files = []; let note3dm = '';
   try { files.push({ name: `${base}.3dm`, data: await build3dm(ex) }); } catch (e) { note3dm = 'The .3dm could not be written in this browser, so only the OBJ is included.\n'; }
   const { obj, mtl } = buildObj(ex, base); files.push({ name: `${base}.obj`, data: obj }, { name: `${base}.mtl`, data: mtl });
@@ -1134,7 +1310,8 @@ async function buildExport() {
   files.push({ name: 'README.txt', data: `Path2Zero inland vessel: export from the rendered model
 Layout: ${c.config}, ${c.vessel_type}, ${c.aft} aft body, tank room ${state.room === 'intact' ? 'none' : state.room}
 Loading: ${pct} % cargo. Draught aft ${nf(w.draft_aft_m, 3)} m, fwd ${nf(w.draft_fwd_m, 3)} m, trim ${nf(w.draft_aft_m - w.draft_fwd_m, 3)} m (+ by the stern), list ${nf(w.list_deg || 0, 2)} deg, GM ${nf(w.GM_eff, 3)} m, displacement ${nf(w.total_mass_t, 1)} t.
-Settings: hatch covers ${c.vessel_type === 'bulk' && state.covers ? 'on' : 'off'}, water ${state.water ? 'on' : 'off'}, environment ${state.env ? 'on' : 'off'}. The cutaway is a view setting and is not applied; switch layers off in Rhino instead.
+${mode === 'shallow' ? `Shallow water: depth ${state.depth > DEEP_H ? 'over 10' : nf(state.depth, 2)} m, minimum under-keel clearance ${nf(UKC_MIN, 2)} m, clearance at the deepest keel point ${nf(bedDepth() - keelInfo(w).depth, 2)} m. Cargo ${cargoText(c, current.v.summary, w.load_fraction)}, ${pct} % of full load${w.limit === 'depth' ? ', limited by depth (interpolated between the 20 % sweep steps)' : w.limit === 'aground' ? '; too shallow even unladen' : ''}.
+` : ''}Settings: hatch covers ${c.vessel_type === 'bulk' && state.covers ? 'on' : 'off'}, water ${state.water ? 'on' : 'off'}, environment ${state.env ? 'on' : 'off'}. The cutaway is a view setting and is not applied; switch layers off in Rhino instead.
 Exported ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.
 ${note3dm}
 Files
@@ -1222,14 +1399,19 @@ renderer.setAnimationLoop(() => {
   if (tween) { const k = clamp((performance.now() - tween.t0) / tween.d, 0, 1), e = ease(k);
     camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.q0, tween.q1, e); if (k >= 1) tween = null; }
   controls.update();
-  const minY = state.water ? 0.5 : state.env ? -5.5 : -1e9;
+  const minY = mode === 'shallow' ? -bedDepth() + 0.08 : state.water ? 0.5 : state.env ? -5.5 : -1e9;
   if (camera.position.y < minY) camera.position.y = minY;
+  const under = mode === 'shallow' && state.water && camera.position.y < 0;
+  if (under !== wasUnder) { if (under) fogSave = [scene.fog.color.clone(), scene.fog.near, scene.fog.far]; else if (fogSave) { scene.fog.color.copy(fogSave[0]); scene.fog.near = state.env ? 420 : 1e5; scene.fog.far = state.env ? 5200 : 2e5; } wasUnder = under; }
+  if (under) { scene.fog.color.setHex(0x6d928c).multiplyScalar(0.35 + 0.65 * lastDay); scene.fog.near = 20; scene.fog.far = 340; }
+  if (ukcGroup.visible) { const q = ukcMid.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
+    if (q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05) { ukcLabel.hidden = false; ukcLabel.style.left = (r.left + (q.x + 1) / 2 * r.width) + 'px'; ukcLabel.style.top = (r.top + (1 - q.y) / 2 * r.height) + 'px'; } else ukcLabel.hidden = true; }
   doHover();
   renderer.render(scene, camera);
 });
 veil.classList.add('gone');
 setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = '0.0'; }, 9000);
-window.__p2z = { applySelection, buildExport, applyScene, state, goCam, pickCase, applyTime, applyCut, applyLoad, camera, controls, renderer, scene };
+window.__p2z = { setMode, shallowCond, keelInfo, currentCond, applySelection, buildExport, applyScene, state, goCam, pickCase, applyTime, applyCut, applyLoad, camera, controls, renderer, scene };
 })();
 }
 </script>
